@@ -1,0 +1,11 @@
+# Netlify redirects file for SPA (Single Page Application)
+# This ensures that all routes are handled by React Router
+
+# Redirect all routes to index.html for client-side routing
+/*    /index.html   200
+
+# API proxy rules (if you want to proxy backend API calls)
+/api/*  https://your-backend-api.herokuapp.com/api/:splat  200
+
+# Force HTTPS redirect
+http://stamp-loyalty.netlify.app/*  https://stamp-loyalty.netlify.app/:splat  301!
