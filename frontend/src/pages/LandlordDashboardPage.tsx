@@ -91,7 +91,7 @@ const LandlordDashboardPage: React.FC = () => {
     {
       id: 1,
       name: 'Sunset Apartments',
-      address: '123 Sunset Blvd, Los Angeles, CA',
+      address: '123 Samora Machel Avenue, Harare, Zimbabwe',
       type: 'apartment',
       units: 8,
       occupiedUnits: 7,
@@ -101,8 +101,8 @@ const LandlordDashboardPage: React.FC = () => {
       location: {
         latitude: 34.0522,
         longitude: -118.2437,
-        city: 'Los Angeles',
-        state: 'CA',
+        city: 'Harare',
+        state: 'Harare Province',
         zipCode: '90028',
         neighborhood: 'Hollywood'
       },
@@ -167,7 +167,7 @@ const LandlordDashboardPage: React.FC = () => {
     {
       id: 4,
       name: 'Riverside Complex',
-      address: '321 River Rd, Austin, TX',
+      address: '321 Robert Mugabe Way, Bulawayo, Zimbabwe',
       type: 'apartment',
       units: 4,
       occupiedUnits: 4,
@@ -177,10 +177,10 @@ const LandlordDashboardPage: React.FC = () => {
       location: {
         latitude: 30.2672,
         longitude: -97.7431,
-        city: 'Austin',
-        state: 'TX',
-        zipCode: '78701',
-        neighborhood: 'East Austin'
+        city: 'Bulawayo',
+        state: 'Bulawayo Province',
+        zipCode: '263',
+        neighborhood: 'East Bulawayo'
       },
       tenants: []
     },

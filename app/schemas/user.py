@@ -1,10 +1,11 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
+from typing import Union
 from datetime import datetime
 from typing import Optional
-from app.models.models import UserRole
+from app.models.comprehensive_models import UserRole
 
 class UserBase(BaseModel):
-    email: EmailStr
+    email: str
     full_name: Optional[str] = None
 
 class UserCreate(UserBase):

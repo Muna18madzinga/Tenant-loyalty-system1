@@ -3,20 +3,20 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLoginForm } from '../../hooks/useAuthForm';
 import type { ILoginFormData } from '../../hooks/useAuthForm';
-import { 
-  EyeIcon, 
-  EyeSlashIcon, 
-  EnvelopeIcon, 
-  LockClosedIcon
+import {
+  EyeIcon,
+  EyeSlashIcon
 } from '@heroicons/react/24/outline';
 import { Card, CardContent } from '../ui/Card';
 import { Button } from '../ui/Button';
 
 const LoginForm: React.FC = () => {
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const { login } = useAuth();
+  const [selectedRole, setSelectedRole] = useState<'tenant' | 'landlord'>('tenant');
+  const { login, signInWithGoogle, signInWithFacebook, createTestUsers } = useAuth();
   const navigate = useNavigate();
   
   const {
@@ -29,16 +29,62 @@ const LoginForm: React.FC = () => {
   const onSubmit = async (data: ILoginFormData) => {
     try {
       setError('');
+      setSuccess('');
       setIsLoading(true);
-      await login(data.email, data.password);
+      await login(data.email, data.password, selectedRole);
       navigate('/dashboard');
-    } catch (err) {
-      setError('Failed to log in. Please check your credentials.');
+    } catch (err: any) {
+      setError(err.message || 'Failed to log in. Please check your credentials.');
       console.error('Login error:', err);
     } finally {
       setIsLoading(false);
     }
   };
+
+
+  const handleGoogleSignIn = async () => {
+    try {
+      setError('');
+      setIsLoading(true);
+      await signInWithGoogle(selectedRole);
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message || 'Google sign-in failed.');
+      console.error('Google sign-in error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleFacebookSignIn = async () => {
+    try {
+      setError('');
+      setIsLoading(true);
+      await signInWithFacebook(selectedRole);
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message || 'Facebook sign-in failed.');
+      console.error('Facebook sign-in error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCreateTestUsers = async () => {
+    try {
+      setError('');
+      setSuccess('');
+      setIsLoading(true);
+      await createTestUsers();
+      setSuccess('Test users created! You can now login with: tenant@test.com or landlord@test.com (password: password123)');
+    } catch (err: any) {
+      setError(err.message || 'Failed to create test users.');
+      console.error('Create test users error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -60,15 +106,15 @@ const LoginForm: React.FC = () => {
 
         <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm animate-scale-in" style={{ animationDelay: '200ms' }}>
           <CardContent className="p-8">
+
             {/* Social Login Options */}
             <div className="space-y-3 mb-6">
-              <Button 
-                type="button" 
-                variant="outline" 
+              <Button
+                type="button"
+                variant="outline"
                 className="w-full hover:scale-105 transition-all duration-200 group border-gray-200 hover:border-gray-300"
-                onClick={() => {
-                  alert('Google OAuth integration coming soon!');
-                }}
+                onClick={handleGoogleSignIn}
+                disabled={isLoading}
               >
                 <div className="flex items-center justify-center space-x-3">
                   <svg className="w-5 h-5 group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
@@ -81,13 +127,12 @@ const LoginForm: React.FC = () => {
                 </div>
               </Button>
               
-              <Button 
-                type="button" 
-                variant="outline" 
+              <Button
+                type="button"
+                variant="outline"
                 className="w-full hover:scale-105 transition-all duration-200 group border-gray-200 hover:border-gray-300"
-                onClick={() => {
-                  alert('Facebook OAuth integration coming soon!');
-                }}
+                onClick={handleFacebookSignIn}
+                disabled={isLoading}
               >
                 <div className="flex items-center justify-center space-x-3">
                   <svg className="w-5 h-5 group-hover:scale-110 transition-transform" fill="#1877F2" viewBox="0 0 24 24">
@@ -95,6 +140,19 @@ const LoginForm: React.FC = () => {
                   </svg>
                   <span className="text-gray-700">Continue with Facebook</span>
                 </div>
+              </Button>
+            </div>
+
+            {/* Create Test Users Button */}
+            <div className="mb-6">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full hover:scale-105 transition-all duration-200 border-green-200 hover:border-green-300 bg-green-50 text-green-700"
+                onClick={handleCreateTestUsers}
+                disabled={isLoading}
+              >
+                🛠️ Create Test Users (Development)
               </Button>
             </div>
 
@@ -119,26 +177,72 @@ const LoginForm: React.FC = () => {
               </div>
             )}
 
+            {/* Success Display */}
+            {success && (
+              <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg animate-fade-in">
+                <div className="flex items-center">
+                  <svg className="w-5 h-5 text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  <p className="text-sm text-green-800">{success}</p>
+                </div>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              {/* Role Selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Login as:
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="relative">
+                    <input
+                      type="radio"
+                      value="tenant"
+                      checked={selectedRole === 'tenant'}
+                      onChange={(e) => setSelectedRole(e.target.value as 'tenant' | 'landlord')}
+                      className="sr-only peer"
+                    />
+                    <div className="cursor-pointer rounded-lg border-2 border-gray-200 p-3 text-center transition-all hover:border-gray-300 peer-checked:border-blue-500 peer-checked:bg-blue-50">
+                      <div className="text-2xl mb-1">🏠</div>
+                      <div className="font-medium text-gray-900">Tenant</div>
+                    </div>
+                  </label>
+                  
+                  <label className="relative">
+                    <input
+                      type="radio"
+                      value="landlord"
+                      checked={selectedRole === 'landlord'}
+                      onChange={(e) => setSelectedRole(e.target.value as 'tenant' | 'landlord')}
+                      className="sr-only peer"
+                    />
+                    <div className="cursor-pointer rounded-lg border-2 border-gray-200 p-3 text-center transition-all hover:border-gray-300 peer-checked:border-purple-500 peer-checked:bg-purple-50">
+                      <div className="text-2xl mb-1">🏢</div>
+                      <div className="font-medium text-gray-900">Landlord</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+
               {/* Email Input */}
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
                   Email Address
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
-                    <EnvelopeIcon className="h-5 w-5 text-gray-400" />
-                  </div>
                   <input
                     id="email"
                     type="email"
                     autoComplete="email"
-                    className={`block w-full pl-12 pr-3 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder:text-gray-400 placeholder:text-sm ${
-                      errors.email 
-                        ? 'border-red-300 focus:ring-red-500' 
+                    className={`block w-full pl-3 pr-3 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder:text-gray-400 placeholder:text-sm ${
+                      errors.email
+                        ? 'border-red-300 focus:ring-red-500'
                         : 'border-gray-300 hover:border-gray-400'
                     }`}
-                    placeholder="Enter your email"
+                    placeholder="📧 Enter your email"
                     {...register('email')}
                   />
                 </div>
@@ -153,19 +257,16 @@ const LoginForm: React.FC = () => {
                   Password
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
-                    <LockClosedIcon className="h-5 w-5 text-gray-400" />
-                  </div>
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
-                    className={`block w-full pl-12 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder:text-gray-400 placeholder:text-sm ${
-                      errors.password 
-                        ? 'border-red-300 focus:ring-red-500' 
+                    className={`block w-full pl-3 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder:text-gray-400 placeholder:text-sm ${
+                      errors.password
+                        ? 'border-red-300 focus:ring-red-500'
                         : 'border-gray-300 hover:border-gray-400'
                     }`}
-                    placeholder="Enter your password"
+                    placeholder="🔒 Enter your password"
                     {...register('password')}
                   />
                   <button
@@ -226,6 +327,7 @@ const LoginForm: React.FC = () => {
             </form>
           </CardContent>
         </Card>
+
 
 
         {/* Sign Up Link */}

@@ -1,9 +1,10 @@
-from .user import User, UserRole
-from .loyalty import LoyaltyAccount, LoyaltyTransaction, TransactionType
-from .rewards import Reward, RewardRedemption
+from .comprehensive_models import *
 
 __all__ = [
-    'User', 'UserRole',
-    'LoyaltyAccount', 'LoyaltyTransaction', 'TransactionType',
-    'Reward', 'RewardRedemption'
+    'User', 'UserRole', 'LoyaltyAccount', 'LoyaltyTransaction', 'TransactionType',
+    'TransactionStatus', 'MembershipTier', 'PaymentStatus', 'RedemptionStatus',
+    'NotificationType', 'CommunicationChannel', 'PointBalance', 'TierBenefit',
+    'Reward', 'RewardTag', 'RewardRedemption', 'PaymentMethod', 'Payment',
+    'Property', 'TenantProperty', 'Referral', 'Notification', 'SupportTicket',
+    'SystemConfiguration', 'AuditLog', 'APIKey'
 ]

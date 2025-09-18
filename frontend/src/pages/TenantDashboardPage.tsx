@@ -27,7 +27,7 @@ import { AnimatedCounter } from '../components/ui/AnimatedCounter';
 const mockTenantData = {
   property: {
     name: 'Sunset Apartments',
-    address: '123 Sunset Blvd, Los Angeles, CA 90210',
+    address: '123 Samora Machel Avenue, Harare, Zimbabwe',
     unit: 'Unit A1',
     landlord: 'Jane Landlord',
     leaseStart: '2024-01-01',
@@ -60,6 +60,7 @@ const TenantDashboardPage: React.FC = () => {
   const { user } = useAuth();
   const [showAllPayments] = useState(false);
   const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
+  const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const [newMaintenanceRequest, setNewMaintenanceRequest] = useState({
     title: '',
     description: '',
@@ -80,8 +81,24 @@ const TenantDashboardPage: React.FC = () => {
       alert('Please enter a title for your maintenance request');
       return;
     }
-    
-    alert(`Maintenance request submitted: ${newMaintenanceRequest.title}`);
+
+    // Simulate saving the request
+    const requestData = {
+      ...newMaintenanceRequest,
+      id: Date.now(),
+      status: 'submitted',
+      submittedDate: new Date().toISOString(),
+      tenant: user?.full_name || 'Unknown Tenant'
+    };
+
+    // In a real app, this would be sent to an API
+    console.log('Maintenance request submitted:', requestData);
+
+    // Show success feedback
+    setSubmissionSuccess(true);
+    setTimeout(() => setSubmissionSuccess(false), 3000);
+
+    // Reset form and close modal
     setNewMaintenanceRequest({
       title: '',
       description: '',
@@ -92,7 +109,7 @@ const TenantDashboardPage: React.FC = () => {
   };
 
   const handleMaintenanceQuickAction = () => {
-    alert('Quick maintenance request - would open simplified form');
+    setShowMaintenanceModal(true);
   };
 
   const formatCurrency = (amount: number) => {
@@ -155,6 +172,18 @@ const TenantDashboardPage: React.FC = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Success Notification */}
+        {submissionSuccess && (
+          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg animate-fade-in">
+            <div className="flex items-center">
+              <CheckCircleIcon className="h-5 w-5 text-green-400 mr-2" />
+              <p className="text-sm text-green-800">
+                Maintenance request submitted successfully! We'll review it and get back to you soon.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Property Information */}
         <Card className="mb-8 animate-scale-in" style={{ animationDelay: '200ms' }}>
           <CardContent className="p-6">
@@ -430,12 +459,12 @@ const TenantDashboardPage: React.FC = () => {
 
         {/* Maintenance Request Modal */}
         {showMaintenanceModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <Card className="w-full max-w-md mx-4">
-              <CardHeader>
-                <CardTitle>New Maintenance Request</CardTitle>
+          <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+            <Card className="w-full max-w-md bg-white shadow-2xl border-0 rounded-xl">
+              <CardHeader className="bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-t-xl">
+                <CardTitle className="text-xl font-semibold">New Maintenance Request</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 p-6 bg-white rounded-b-xl">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
                   <input
@@ -456,26 +485,51 @@ const TenantDashboardPage: React.FC = () => {
                     placeholder="Detailed description of the issue"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
-                  <select
-                    value={newMaintenanceRequest.priority}
-                    onChange={(e) => setNewMaintenanceRequest(prev => ({ ...prev, priority: e.target.value as 'low' | 'medium' | 'high' }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                    <select
+                      value={newMaintenanceRequest.category}
+                      onChange={(e) => setNewMaintenanceRequest(prev => ({ ...prev, category: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="general">General</option>
+                      <option value="plumbing">Plumbing</option>
+                      <option value="electrical">Electrical</option>
+                      <option value="hvac">HVAC</option>
+                      <option value="appliances">Appliances</option>
+                      <option value="pest_control">Pest Control</option>
+                      <option value="painting">Painting</option>
+                      <option value="flooring">Flooring</option>
+                      <option value="security">Security</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                    <select
+                      value={newMaintenanceRequest.priority}
+                      onChange={(e) => setNewMaintenanceRequest(prev => ({ ...prev, priority: e.target.value as 'low' | 'medium' | 'high' }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="low">Low - Can wait a week</option>
+                      <option value="medium">Medium - Within a few days</option>
+                      <option value="high">High - Urgent/Emergency</option>
+                    </select>
+                  </div>
                 </div>
-                <div className="flex justify-end space-x-2 pt-4">
-                  <Button 
-                    variant="outline" 
+                <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+                  <Button
+                    variant="outline"
                     onClick={() => setShowMaintenanceModal(false)}
+                    className="px-6 py-2 border-gray-300 text-gray-700 hover:bg-gray-50"
                   >
                     Cancel
                   </Button>
-                  <Button onClick={handleSubmitMaintenanceRequest}>
+                  <Button
+                    onClick={handleSubmitMaintenanceRequest}
+                    className="px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-medium shadow-lg"
+                  >
                     Submit Request
                   </Button>
                 </div>

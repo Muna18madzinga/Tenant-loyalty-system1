@@ -2,14 +2,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from typing import List, Dict, Any
 from app.services.ai_service import ai_service
 from app.api.deps import get_current_user
-from app.models.user import User
+from app import models
 
 router = APIRouter()
 
 @router.get("/customer/{customer_id}/churn-risk")
 async def get_customer_churn_risk(
     customer_id: str,
-    current_user: User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user)
 ):
     """
     Get churn risk prediction for a specific customer
@@ -37,7 +37,7 @@ async def get_customer_churn_risk(
 @router.get("/customer/{customer_id}/recommendations")
 async def get_customer_recommendations(
     customer_id: str,
-    current_user: User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user)
 ):
     """
     Get personalized recommendations for a customer

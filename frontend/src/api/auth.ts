@@ -25,7 +25,7 @@ export interface AuthResponse {
 }
 
 export interface UserProfile {
-  id: number;
+  id: string | number; // Support both Firebase UID (string) and backend ID (number)
   email: string;
   full_name: string;
   role: 'tenant' | 'landlord' | 'admin';

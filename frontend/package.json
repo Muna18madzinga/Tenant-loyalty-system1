@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:netlify": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "type-check": "tsc -b"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -16,6 +18,7 @@
     "@tanstack/react-query-devtools": "^5.85.5",
     "@tanstack/react-virtual": "^3.13.12",
     "@types/axios": "^0.9.36",
+    "@types/leaflet": "^1.9.20",
     "@types/recharts": "^1.8.29",
     "@types/uuid": "^10.0.0",
     "@types/yup": "^0.29.14",
@@ -23,11 +26,13 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "firebase": "^12.2.1",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.542.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-error-boundary": "^6.0.0",
     "react-hook-form": "^7.62.0",
+    "react-leaflet": "^5.0.0",
     "react-router-dom": "^6.30.1",
     "recharts": "^3.1.2",
     "tailwind-merge": "^3.3.1",

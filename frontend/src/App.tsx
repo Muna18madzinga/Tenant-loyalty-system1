@@ -13,6 +13,7 @@ import LoyaltyDashboardPage from './pages/LoyaltyDashboardPage';
 import ProfilePage from './pages/ProfilePage';
 import ReferralPage from './pages/ReferralPage';
 import ChallengesPage from './pages/ChallengesPage';
+import PropertiesPage from './pages/PropertiesPage';
 import NotFoundPage from './pages/NotFoundPage';
 import './index.css';
 
@@ -64,11 +65,23 @@ const Navigation = () => {
               {user?.role === 'tenant' && (
                 <>
                   <NavLink
-                    to="/loyalty"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    to="/properties"
+                    className={({ isActive }: { isActive: boolean }) =>
                       `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 hover:scale-105 ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700 shadow-sm' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 shadow-sm'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`
+                    }
+                  >
+                    Find Properties
+                  </NavLink>
+                  <NavLink
+                    to="/loyalty"
+                    className={({ isActive }: { isActive: boolean }) =>
+                      `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 hover:scale-105 ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
@@ -78,10 +91,10 @@ const Navigation = () => {
                   </NavLink>
                   <NavLink
                     to="/referrals"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    className={({ isActive }: { isActive: boolean }) =>
                       `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 hover:scale-105 ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700 shadow-sm' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
@@ -90,10 +103,10 @@ const Navigation = () => {
                   </NavLink>
                   <NavLink
                     to="/challenges"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    className={({ isActive }: { isActive: boolean }) =>
                       `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 hover:scale-105 ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700 shadow-sm' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
@@ -108,15 +121,15 @@ const Navigation = () => {
                 <>
                   <NavLink
                     to="/properties"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    className={({ isActive }: { isActive: boolean }) =>
                       `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 hover:scale-105 ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700 shadow-sm' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
                   >
-                    Properties
+                    Manage Properties
                   </NavLink>
                   <NavLink
                     to="/tenants"
@@ -231,11 +244,24 @@ const Navigation = () => {
               {user?.role === 'tenant' && (
                 <>
                   <NavLink
-                    to="/loyalty"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    to="/properties"
+                    className={({ isActive }: { isActive: boolean }) =>
                       `block px-3 py-2 rounded-md text-base font-medium transition-colors ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`
+                    }
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Find Properties
+                  </NavLink>
+                  <NavLink
+                    to="/loyalty"
+                    className={({ isActive }: { isActive: boolean }) =>
+                      `block px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
@@ -278,16 +304,16 @@ const Navigation = () => {
                 <>
                   <NavLink
                     to="/properties"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    className={({ isActive }: { isActive: boolean }) =>
                       `block px-3 py-2 rounded-md text-base font-medium transition-colors ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Properties
+                    Manage Properties
                   </NavLink>
                   <NavLink
                     to="/tenants"
@@ -437,12 +463,12 @@ function App() {
                   }
                 />
                 
-                {/* Landlord-specific routes */}
+                {/* Properties route - accessible to both tenants and landlords */}
                 <Route
                   path="/properties"
                   element={
-                    <PrivateRoute allowedRoles={['landlord', 'admin']}>
-                      <LandlordDashboardPage />
+                    <PrivateRoute>
+                      <PropertiesPage />
                     </PrivateRoute>
                   }
                 />

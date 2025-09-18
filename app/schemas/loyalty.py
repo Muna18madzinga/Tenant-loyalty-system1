@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
-from app.models.models import TransactionType
+from app.models.comprehensive_models import TransactionType
 
 class LoyaltyAccountBase(BaseModel):
     points_balance: int

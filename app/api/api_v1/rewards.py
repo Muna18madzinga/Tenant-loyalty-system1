@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from app import models, schemas
 from app.api.deps import get_current_user, get_db, get_current_admin
-from app.models.rewards import Reward, RewardRedemption
+# Import from comprehensive models (via models module)
 
 router = APIRouter()
 

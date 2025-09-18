@@ -1,231 +1,327 @@
 import {
-  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  FacebookAuthProvider,
   signOut,
   onAuthStateChanged,
   updateProfile,
-  type User,
-  type UserCredential
+  type User as FirebaseUser
 } from 'firebase/auth';
-import {
-  doc,
-  setDoc,
-  getDoc
-} from 'firebase/firestore';
-import { auth, db } from '../config/firebase';
+import { auth } from '../config/firebase';
 import type { UserProfile } from '../api/auth';
 
-// Custom user profile interface for Firestore
-interface FirebaseUserProfile extends Omit<UserProfile, 'id'> {
-  uid: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export class FirebaseAuthService {
-  // Register a new user
+  private currentUser: UserProfile | null = null;
+  private firebaseUser: FirebaseUser | null = null;
+  private googleProvider: GoogleAuthProvider;
+  private facebookProvider: FacebookAuthProvider;
+
+  constructor() {
+    this.googleProvider = new GoogleAuthProvider();
+    this.facebookProvider = new FacebookAuthProvider();
+  }
+
+  /**
+   * Initialize the auth service
+   */
+  async initialize(): Promise<void> {
+    return new Promise((resolve) => {
+      const unsubscribe = onAuthStateChanged(auth, (user) => {
+        try {
+          if (user) {
+            this.firebaseUser = user;
+            const savedRole = localStorage.getItem('stamp_user_role') as 'tenant' | 'landlord';
+            this.currentUser = this.mapFirebaseUserToProfile(user, savedRole);
+          } else {
+            this.firebaseUser = null;
+            this.currentUser = null;
+          }
+        } catch (error) {
+          console.error('Error initializing auth state:', error);
+          this.firebaseUser = null;
+          this.currentUser = null;
+        }
+        unsubscribe();
+        resolve();
+      });
+    });
+  }
+
+  /**
+   * Login with Firebase Authentication
+   */
+  async login(email: string, password: string, role?: 'tenant' | 'landlord'): Promise<UserProfile> {
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      this.firebaseUser = userCredential.user;
+
+      // Create user profile
+      const userProfile = this.mapFirebaseUserToProfile(userCredential.user, role);
+      this.currentUser = userProfile;
+
+      // Save role preference
+      if (role) {
+        localStorage.setItem('stamp_user_role', role);
+      }
+
+      return userProfile;
+    } catch (error: any) {
+      console.error('Firebase login failed:', error);
+      if (error.code === 'auth/user-not-found') {
+        throw new Error('No account found with this email address');
+      } else if (error.code === 'auth/wrong-password') {
+        throw new Error('Incorrect password');
+      } else if (error.code === 'auth/invalid-email') {
+        throw new Error('Invalid email address');
+      }
+      throw new Error('Login failed. Please try again.');
+    }
+  }
+
+  /**
+   * Register a new user with Firebase Authentication
+   */
   async register(email: string, password: string, fullName: string, role: 'tenant' | 'landlord' = 'tenant', locationData?: any): Promise<UserProfile> {
     try {
-      // Create user with email and password
-      const userCredential: UserCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
       // Update the user's display name
-      await updateProfile(user, {
+      await updateProfile(userCredential.user, {
         displayName: fullName
       });
 
+      this.firebaseUser = userCredential.user;
+
       // Create user profile
-      const userProfile: FirebaseUserProfile = {
-        uid: user.uid,
-        email: user.email!,
-        full_name: fullName,
-        role: role,
-        is_active: true,
-        location: locationData,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
+      const userProfile = this.mapFirebaseUserToProfile(userCredential.user, role, locationData);
+      this.currentUser = userProfile;
 
-      // Try to save to Firestore, but don't fail if it's not available
-      try {
-        await setDoc(doc(db, 'users', user.uid), userProfile);
-      } catch (firestoreError) {
-        console.log('Firestore not available, storing user profile locally');
-        // Store in localStorage as fallback
-        localStorage.setItem(`user_profile_${user.uid}`, JSON.stringify(userProfile));
+      // Save role preference
+      localStorage.setItem('stamp_user_role', role);
+
+      return userProfile;
+    } catch (error: any) {
+      console.error('Firebase registration failed:', error);
+      if (error.code === 'auth/email-already-in-use') {
+        throw new Error('An account with this email already exists');
+      } else if (error.code === 'auth/weak-password') {
+        throw new Error('Password should be at least 6 characters');
+      } else if (error.code === 'auth/invalid-email') {
+        throw new Error('Invalid email address');
       }
-
-      // Return the profile in the expected format
-      return {
-        id: 1, // For compatibility with existing code
-        email: user.email!,
-        full_name: fullName,
-        role: role,
-        is_active: true,
-        location: locationData,
-        created_at: userProfile.created_at
-      };
-    } catch (error: any) {
-      console.error('Registration error:', error);
-      throw new Error(this.getAuthErrorMessage(error.code));
+      throw new Error('Registration failed. Please try again.');
     }
   }
 
-  // Sign in existing user
-  async login(email: string, password: string): Promise<{ access_token: string; token_type: string; user_id: number }> {
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-      
-      // Get the Firebase token
-      const token = await user.getIdToken();
-      
-      return {
-        access_token: token,
-        token_type: 'Bearer',
-        user_id: 1 // For compatibility with existing code
-      };
-    } catch (error: any) {
-      console.error('Login error:', error);
-      throw new Error(this.getAuthErrorMessage(error.code));
-    }
-  }
-
-  // Get current user profile
+  /**
+   * Get current user profile
+   */
   async getProfile(): Promise<UserProfile> {
-    try {
-      const user = auth.currentUser;
-      if (!user) {
-        throw new Error('No authenticated user');
-      }
-
-      let profileData: FirebaseUserProfile | null = null;
-
-      // Try to get user profile from Firestore first
-      try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          profileData = userDoc.data() as FirebaseUserProfile;
-        }
-      } catch (firestoreError) {
-        console.log('Firestore not available, checking localStorage');
-      }
-
-      // Fallback to localStorage if Firestore is not available
-      if (!profileData) {
-        const localProfile = localStorage.getItem(`user_profile_${user.uid}`);
-        if (localProfile) {
-          profileData = JSON.parse(localProfile) as FirebaseUserProfile;
-        }
-      }
-
-      // If no profile exists anywhere, create a default one
-      if (!profileData) {
-        const defaultProfile: FirebaseUserProfile = {
-          uid: user.uid,
-          email: user.email!,
-          full_name: user.displayName || 'User',
-          role: 'tenant',
-          is_active: true,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        };
-        
-        // Try to save to Firestore, fallback to localStorage
-        try {
-          await setDoc(doc(db, 'users', user.uid), defaultProfile);
-        } catch (firestoreError) {
-          localStorage.setItem(`user_profile_${user.uid}`, JSON.stringify(defaultProfile));
-        }
-        
-        profileData = defaultProfile;
-      }
-
-      return {
-        id: 1, // For compatibility
-        email: profileData.email,
-        full_name: profileData.full_name,
-        role: profileData.role,
-        is_active: profileData.is_active,
-        location: profileData.location,
-        created_at: profileData.created_at
-      };
-    } catch (error) {
-      console.error('Get profile error:', error);
-      throw error;
+    if (!this.currentUser) {
+      throw new Error('No authenticated user');
     }
+    return this.currentUser;
   }
 
-  // Sign out user
+  /**
+   * Logout user
+   */
   async logout(): Promise<void> {
     try {
       await signOut(auth);
+      this.currentUser = null;
+      this.firebaseUser = null;
+
+      // Clear role preference
+      localStorage.removeItem('stamp_user_role');
     } catch (error) {
-      console.error('Logout error:', error);
-      throw error;
+      console.error('Firebase logout failed:', error);
+      throw new Error('Logout failed');
     }
   }
 
-  // Check if user is authenticated
+  /**
+   * Check if user is authenticated
+   */
   isAuthenticated(): boolean {
-    return !!auth.currentUser;
+    return !!(this.currentUser && this.firebaseUser);
   }
 
-  // Get auth state change listener
-  onAuthStateChange(callback: (user: User | null) => void) {
-    return onAuthStateChanged(auth, callback);
-  }
-
-  // Get current Firebase user
-  getCurrentUser(): User | null {
-    return auth.currentUser;
-  }
-
-  // Get Firebase token for API calls (if needed for Python backend)
-  async getAuthToken(): Promise<string | null> {
-    const user = auth.currentUser;
-    if (user) {
-      return await user.getIdToken();
+  /**
+   * Get authentication token
+   */
+  async getToken(): Promise<string | null> {
+    if (!this.firebaseUser) {
+      return null;
     }
-    return null;
-  }
-
-  // Helper method to convert Firebase auth errors to user-friendly messages
-  private getAuthErrorMessage(errorCode: string): string {
-    switch (errorCode) {
-      case 'auth/user-not-found':
-        return 'No user found with this email address.';
-      case 'auth/wrong-password':
-        return 'Incorrect password.';
-      case 'auth/email-already-in-use':
-        return 'An account with this email already exists.';
-      case 'auth/weak-password':
-        return 'Password should be at least 6 characters.';
-      case 'auth/invalid-email':
-        return 'Invalid email address.';
-      case 'auth/user-disabled':
-        return 'This account has been disabled.';
-      case 'auth/too-many-requests':
-        return 'Too many failed attempts. Please try again later.';
-      case 'auth/network-request-failed':
-        return 'Network error. Please check your connection.';
-      default:
-        return 'Authentication failed. Please try again.';
+    try {
+      return await this.firebaseUser.getIdToken();
+    } catch (error) {
+      console.error('Failed to get ID token:', error);
+      return null;
     }
   }
 
-  // Create some demo users for testing (only for development)
-  async createDemoUsers(): Promise<void> {
-    if (!import.meta.env.DEV) {
-      return; // Only in development
+  /**
+   * Switch between tenant and landlord roles
+   */
+  async switchRole(role: 'tenant' | 'landlord'): Promise<UserProfile> {
+    if (!this.isAuthenticated() || !this.firebaseUser) {
+      throw new Error('User not authenticated');
     }
 
-    // Demo users info - these can be registered manually through the UI
-    console.log('Demo users available for testing:');
-    console.log('- tenant@example.com / password123 (Tenant)');
-    console.log('- landlord@example.com / password123 (Landlord)');
-    console.log('Use the registration form to create these accounts or register new ones.');
+    // Update current user profile with new role
+    this.currentUser = this.mapFirebaseUserToProfile(this.firebaseUser, role);
+
+    // Save role preference
+    localStorage.setItem('stamp_user_role', role);
+
+    return this.currentUser;
+  }
+
+  /**
+   * Sign in with Google
+   */
+  async signInWithGoogle(role?: 'tenant' | 'landlord'): Promise<UserProfile> {
+    try {
+      const result = await signInWithPopup(auth, this.googleProvider);
+      this.firebaseUser = result.user;
+
+      // Create user profile
+      const userProfile = this.mapFirebaseUserToProfile(result.user, role);
+      this.currentUser = userProfile;
+
+      // Save role preference
+      if (role) {
+        localStorage.setItem('stamp_user_role', role);
+      }
+
+      return userProfile;
+    } catch (error: any) {
+      console.error('Google sign-in failed:', error);
+      if (error.code === 'auth/popup-closed-by-user') {
+        throw new Error('Sign-in cancelled');
+      } else if (error.code === 'auth/popup-blocked') {
+        throw new Error('Popup blocked. Please allow popups for this site.');
+      }
+      throw new Error('Google sign-in failed. Please try again.');
+    }
+  }
+
+  /**
+   * Sign in with Facebook
+   */
+  async signInWithFacebook(role?: 'tenant' | 'landlord'): Promise<UserProfile> {
+    try {
+      const result = await signInWithPopup(auth, this.facebookProvider);
+      this.firebaseUser = result.user;
+
+      // Create user profile
+      const userProfile = this.mapFirebaseUserToProfile(result.user, role);
+      this.currentUser = userProfile;
+
+      // Save role preference
+      if (role) {
+        localStorage.setItem('stamp_user_role', role);
+      }
+
+      return userProfile;
+    } catch (error: any) {
+      console.error('Facebook sign-in failed:', error);
+      if (error.code === 'auth/popup-closed-by-user') {
+        throw new Error('Sign-in cancelled');
+      } else if (error.code === 'auth/popup-blocked') {
+        throw new Error('Popup blocked. Please allow popups for this site.');
+      } else if (error.code === 'auth/account-exists-with-different-credential') {
+        throw new Error('An account already exists with the same email address but different sign-in credentials.');
+      }
+      throw new Error('Facebook sign-in failed. Please try again.');
+    }
+  }
+
+  /**
+   * Create test users for demo purposes
+   */
+  async createTestUsers(): Promise<void> {
+    const testUsers = [
+      { email: 'tenant@test.com', password: 'password123', name: 'Test Tenant', role: 'tenant' as const },
+      { email: 'landlord@test.com', password: 'password123', name: 'Test Landlord', role: 'landlord' as const },
+      { email: 'user@example.com', password: 'password123', name: 'Example User', role: 'tenant' as const }
+    ];
+
+    for (const user of testUsers) {
+      try {
+        // Check if user already exists by trying to sign in
+        await this.login(user.email, user.password, user.role);
+        console.log(`Test user ${user.email} already exists`);
+      } catch (error) {
+        // User doesn't exist, create them
+        try {
+          await this.register(user.email, user.password, user.name, user.role);
+          console.log(`Created test user: ${user.email}`);
+        } catch (registerError) {
+          console.error(`Failed to create test user ${user.email}:`, registerError);
+        }
+      }
+    }
+  }
+
+  /**
+   * Auto-login for demo purposes (creates a demo account if needed)
+   */
+  async autoLogin(role: 'tenant' | 'landlord' = 'tenant'): Promise<UserProfile> {
+    const demoEmail = 'demo@example.com';
+    const demoPassword = 'demo123';
+    const demoName = 'Demo User';
+
+    try {
+      // Try to login with demo credentials
+      return await this.login(demoEmail, demoPassword, role);
+    } catch (error) {
+      // If login fails, try to create the demo account
+      try {
+        return await this.register(demoEmail, demoPassword, demoName, role);
+      } catch (registerError) {
+        throw new Error('Failed to create demo account');
+      }
+    }
+  }
+
+  /**
+   * Map Firebase user to UserProfile
+   */
+  private mapFirebaseUserToProfile(firebaseUser: FirebaseUser, role?: 'tenant' | 'landlord', locationData?: any): UserProfile {
+    const savedRole = localStorage.getItem('stamp_user_role') as 'tenant' | 'landlord';
+    const userRole = role || savedRole || 'tenant';
+
+    return {
+      id: firebaseUser.uid,
+      email: firebaseUser.email || '',
+      full_name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
+      role: userRole,
+      is_active: true,
+      created_at: firebaseUser.metadata.creationTime || new Date().toISOString(),
+      location: locationData
+    };
+  }
+
+  /**
+   * Listen for authentication state changes
+   */
+  onAuthStateChanged(callback: (user: UserProfile | null) => void): () => void {
+    return onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        this.firebaseUser = firebaseUser;
+        this.currentUser = this.mapFirebaseUserToProfile(firebaseUser);
+        callback(this.currentUser);
+      } else {
+        this.firebaseUser = null;
+        this.currentUser = null;
+        callback(null);
+      }
+    });
   }
 }
 

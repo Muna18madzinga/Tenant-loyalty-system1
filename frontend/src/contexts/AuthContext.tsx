@@ -1,15 +1,20 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { type UserProfile } from '../api/auth';
-import { pythonBackendAuthService } from '../services/pythonBackendAuth';
+import { firebaseAuthService } from '../services/firebaseAuth';
 
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, role?: 'tenant' | 'landlord') => Promise<void>;
   register: (email: string, password: string, fullName: string, role?: 'tenant' | 'landlord', locationData?: any) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
+  switchRole: (role: 'tenant' | 'landlord') => Promise<void>;
+  autoLogin: (role?: 'tenant' | 'landlord') => Promise<void>;
+  signInWithGoogle: (role?: 'tenant' | 'landlord') => Promise<void>;
+  signInWithFacebook: (role?: 'tenant' | 'landlord') => Promise<void>;
+  createTestUsers: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,12 +27,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const initAuth = async () => {
       try {
-        // Initialize the bridge service
-        await pythonBackendAuthService.initialize();
-        
+        // Initialize the Firebase auth service
+        await firebaseAuthService.initialize();
+
         // Check if user is authenticated
-        if (pythonBackendAuthService.isAuthenticated()) {
-          const userProfile = await pythonBackendAuthService.getProfile();
+        if (firebaseAuthService.isAuthenticated()) {
+          const userProfile = await firebaseAuthService.getProfile();
           setUser(userProfile);
           setIsAuthenticated(true);
         } else {
@@ -46,9 +51,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     initAuth();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, role?: 'tenant' | 'landlord') => {
     try {
-      const userProfile = await pythonBackendAuthService.login(email, password);
+      const userProfile = await firebaseAuthService.login(email, password, role);
       setUser(userProfile);
       setIsAuthenticated(true);
     } catch (error) {
@@ -59,7 +64,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const register = async (email: string, password: string, fullName: string, role: 'tenant' | 'landlord' = 'tenant', locationData?: any) => {
     try {
-      const userProfile = await pythonBackendAuthService.register(email, password, fullName, role, locationData);
+      const userProfile = await firebaseAuthService.register(email, password, fullName, role, locationData);
       setUser(userProfile);
       setIsAuthenticated(true);
     } catch (error) {
@@ -70,7 +75,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = async () => {
     try {
-      await pythonBackendAuthService.logout();
+      await firebaseAuthService.logout();
       setUser(null);
       setIsAuthenticated(false);
     } catch (error) {
@@ -78,6 +83,58 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // Force update state even if logout fails
       setUser(null);
       setIsAuthenticated(false);
+    }
+  };
+
+  const switchRole = async (role: 'tenant' | 'landlord') => {
+    try {
+      const userProfile = await firebaseAuthService.switchRole(role);
+      setUser(userProfile);
+    } catch (error) {
+      console.error('Role switch failed', error);
+      throw error;
+    }
+  };
+
+  const autoLogin = async (role: 'tenant' | 'landlord' = 'tenant') => {
+    try {
+      const userProfile = await firebaseAuthService.autoLogin(role);
+      setUser(userProfile);
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.error('Auto-login failed', error);
+      throw error;
+    }
+  };
+
+  const signInWithGoogle = async (role?: 'tenant' | 'landlord') => {
+    try {
+      const userProfile = await firebaseAuthService.signInWithGoogle(role);
+      setUser(userProfile);
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.error('Google sign-in failed', error);
+      throw error;
+    }
+  };
+
+  const signInWithFacebook = async (role?: 'tenant' | 'landlord') => {
+    try {
+      const userProfile = await firebaseAuthService.signInWithFacebook(role);
+      setUser(userProfile);
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.error('Facebook sign-in failed', error);
+      throw error;
+    }
+  };
+
+  const createTestUsers = async () => {
+    try {
+      await firebaseAuthService.createTestUsers();
+    } catch (error) {
+      console.error('Failed to create test users', error);
+      throw error;
     }
   };
 
@@ -102,7 +159,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     login,
     register,
     logout,
-    checkAuth: fetchUser,
+    switchRole,
+    autoLogin,
+    signInWithGoogle,
+    signInWithFacebook,
+    createTestUsers,
   };
 
   return (
