@@ -14,6 +14,8 @@ import ProfilePage from './pages/ProfilePage';
 import ReferralPage from './pages/ReferralPage';
 import ChallengesPage from './pages/ChallengesPage';
 import PropertiesPage from './pages/PropertiesPage';
+import PropertyDashboard from './pages/PropertyDashboard';
+import PropertyListingContainer from './components/property/PropertyListingContainer';
 import NotFoundPage from './pages/NotFoundPage';
 import './index.css';
 
@@ -129,14 +131,26 @@ const Navigation = () => {
                       }`
                     }
                   >
-                    Manage Properties
+                    Find Properties
+                  </NavLink>
+                  <NavLink
+                    to="/property-dashboard"
+                    className={({ isActive }: { isActive: boolean }) =>
+                      `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 hover:scale-105 ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 shadow-sm'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`
+                    }
+                  >
+                    My Properties
                   </NavLink>
                   <NavLink
                     to="/tenants"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    className={({ isActive }: { isActive: boolean }) =>
                       `inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 hover:scale-105 ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700 shadow-sm' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
@@ -313,14 +327,27 @@ const Navigation = () => {
                     }
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Manage Properties
+                    Find Properties
+                  </NavLink>
+                  <NavLink
+                    to="/property-dashboard"
+                    className={({ isActive }: { isActive: boolean }) =>
+                      `block px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`
+                    }
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    My Properties
                   </NavLink>
                   <NavLink
                     to="/tenants"
-                    className={({ isActive }: { isActive: boolean }) => 
+                    className={({ isActive }: { isActive: boolean }) =>
                       `block px-3 py-2 rounded-md text-base font-medium transition-colors ${
-                        isActive 
-                          ? 'bg-blue-50 text-blue-700' 
+                        isActive
+                          ? 'bg-blue-50 text-blue-700'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`
                     }
@@ -469,6 +496,29 @@ function App() {
                   element={
                     <PrivateRoute>
                       <PropertiesPage />
+                    </PrivateRoute>
+                  }
+                />
+
+                {/* Property Dashboard - landlords only */}
+                <Route
+                  path="/property-dashboard"
+                  element={
+                    <PrivateRoute allowedRoles={['landlord']}>
+                      <PropertyDashboard />
+                    </PrivateRoute>
+                  }
+                />
+
+                {/* List Property - landlords only */}
+                <Route
+                  path="/list-property"
+                  element={
+                    <PrivateRoute allowedRoles={['landlord']}>
+                      <PropertyListingContainer
+                        onComplete={() => window.location.href = '/property-dashboard'}
+                        onCancel={() => window.location.href = '/property-dashboard'}
+                      />
                     </PrivateRoute>
                   }
                 />
